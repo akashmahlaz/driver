@@ -1,0 +1,74 @@
+{
+  "expo": {
+    "name": "Muvx Driver",
+    "slug": "muvx-driver",
+    "version": "1.0.1",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "muvxdriver",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.muvxtms.driver",
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.muvxtms.driver",
+      "versionCode": 2,
+      "adaptiveIcon": {
+        "backgroundColor": "#d9622b",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "./plugins/with-release-signing",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#fbf8f3",
+          "dark": { "backgroundColor": "#101114" },
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Muvx shows dispatch where your truck is while you run a trip.",
+          "locationAlwaysAndWhenInUsePermission": "Muvx keeps sharing your truck's location with dispatch while you drive, even when the app is in the background. You can turn this off any time in the app.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Muvx uses the camera to photograph your licence, medical card and other documents.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      "expo-task-manager",
+      "expo-secure-store",
+      "expo-document-picker"
+    ],
+    "extra": {
+      "apiUrl": "https://app.muvxtms.com"
+    },
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
