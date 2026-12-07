@@ -1,6 +1,8 @@
 import { View } from 'react-native';
+
 import { Card, Empty, ErrorCard, Loading, Row, Screen, T } from '@/components/ui';
 import { getPay } from '@/lib/api';
+import { day, money } from '@/lib/format';
 import { useData } from '@/lib/use-data';
 import { space } from '@/theme';
 
@@ -18,25 +20,32 @@ export default function PayTab() {
       {data ? (
         <Card style={{ gap: space.xs }}>
           <T variant="small" tone="soft">YEAR TO DATE</T>
-          <T variant="title">{cur} {data.yearToDate.toFixed(2)}</T>
+          <T variant="title" style={{ fontVariant: ['tabular-nums'] }}>{money(data.yearToDate, cur)}</T>
         </Card>
       ) : null}
 
       {data && stubs.length === 0 ? (
-        <Empty title="No pay stubs yet" body="Your settled pay statements will appear here once approved and paid." icon={{ ios: 'banknote', android: 'payments' }} />
+        <Empty
+          title="No pay stubs yet"
+          body="Your settled pay statements will appear here once approved and paid."
+          icon={{ ios: 'banknote', android: 'payments' }}
+        />
       ) : (
         <View style={{ gap: space.sm }}>
           {stubs.map((s) => (
             <Card key={s.id} style={{ gap: space.xs }}>
-              <Row style={{ justifyContent: 'space-between' }}>
-                <T variant="h2">{s.periodStart ?? '—'} → {s.periodEnd ?? '—'}</T>
-                <T style={{ fontWeight: '700' }}>{cur} {s.net.toFixed(2)}</T>
+              <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                <T variant="label">
+                  {day(s.periodStart)} – {day(s.periodEnd)}
+                </T>
+                <T variant="mono" style={{ fontWeight: '700' }}>{money(s.net, cur)}</T>
               </Row>
               <Row style={{ justifyContent: 'space-between' }}>
                 <T variant="small" tone="muted">
-                  Gross {s.gross.toFixed(2)} · Ded {s.deductions.toFixed(2)}{s.miles != null ? ` · ${s.miles} mi` : ''}
+                  Gross {money(s.gross, cur)} · Ded {money(s.deductions, cur)}
+                  {s.miles != null ? ` · ${Math.round(s.miles)} mi` : ''}
                 </T>
-                <T variant="small" tone="soft">{s.paidDate ? `Paid ${s.paidDate.slice(0, 10)}` : 'Processed'}</T>
+                <T variant="small" tone="soft">{s.paidDate ? `Paid ${day(s.paidDate)}` : 'Processed'}</T>
               </Row>
             </Card>
           ))}

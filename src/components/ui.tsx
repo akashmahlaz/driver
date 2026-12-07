@@ -1,23 +1,32 @@
 import { type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  useColorScheme,
   View,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  ContainedLoadingIndicator,
+  FilterChip,
+  FlowRow,
+  Host as ComposeHost,
+  Text as ComposeText,
+} from '@expo/ui/jetpack-compose';
 import { SymbolView } from 'expo-symbols';
 import type { SFSymbol } from 'sf-symbols-typescript';
 import * as Haptics from 'expo-haptics';
 import { useNetworkState } from 'expo-network';
 
-import { radius, space, type, usePalette } from '@/theme';
+import { radius, space, type, usePalette, useResponsive } from '@/theme';
 
 /** An icon from SF Symbols on iOS and Material Symbols on Android. */
 export function Icon({ ios, android, size = 20, color }: { ios: SFSymbol; android: string; size?: number; color?: string }) {
@@ -57,6 +66,7 @@ export function Screen({
   scroll?: boolean;
 }) {
   const c = usePalette();
+  const { contentWidth } = useResponsive();
   if (!scroll) {
     return (
       <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.bg }}>
@@ -69,7 +79,14 @@ export function Screen({
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.bg }}>
       <OfflineBar />
       <ScrollView
-        contentContainerStyle={{ padding: space.lg, paddingBottom: 120, gap: space.lg }}
+        contentContainerStyle={{
+          padding: space.lg,
+          paddingBottom: 120,
+          gap: space.lg,
+          width: '100%',
+          maxWidth: contentWidth,
+          alignSelf: 'center',
+        }}
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.accent} /> : undefined}
       >
         {children}
@@ -152,6 +169,7 @@ export function Button({
       accessibilityRole="button"
       accessibilityState={{ disabled: !!off, busy: !!loading }}
       disabled={off}
+      android_ripple={{ color: variant === 'primary' ? 'rgba(255,255,255,0.22)' : 'rgba(217,98,43,0.14)', borderless: false }}
       onPress={() => {
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         onPress();
@@ -173,6 +191,65 @@ export function Button({
       {loading ? <ActivityIndicator color={fg} /> : icon ? <Icon {...icon} color={fg} size={18} /> : null}
       <Text style={[type.label, { color: fg, fontSize: size === 'lg' ? 17 : 15 }]}>{label}</Text>
     </Pressable>
+  );
+}
+
+export function FilterChips<T extends string>({
+  items,
+  value,
+  onChange,
+}: {
+  items: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const c = usePalette();
+  const scheme = useColorScheme();
+  if (Platform.OS === 'android') {
+    return (
+      <ComposeHost matchContents={{ vertical: true }} seedColor={c.accent} colorScheme={scheme === 'dark' ? 'dark' : 'light'}>
+        <FlowRow horizontalArrangement={{ spacedBy: 8 }} verticalArrangement={{ spacedBy: 8 }}>
+          {items.map((item) => (
+            <FilterChip
+              key={item.value}
+              selected={value === item.value}
+              onClick={() => onChange(item.value)}
+            >
+              <FilterChip.Label>
+                <ComposeText>{item.label}</ComposeText>
+              </FilterChip.Label>
+            </FilterChip>
+          ))}
+        </FlowRow>
+      </ComposeHost>
+    );
+  }
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+      {items.map((item) => {
+        const selected = value === item.value;
+        return (
+          <Pressable
+            key={item.value}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            onPress={() => onChange(item.value)}
+            style={{
+              paddingHorizontal: 14,
+              paddingVertical: 8,
+              borderRadius: radius.pill,
+              backgroundColor: selected ? c.accent : c.cardAlt,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: selected ? c.accent : c.border,
+            }}
+          >
+            <T variant="small" style={{ fontWeight: '600', color: selected ? c.accentText : c.text }}>
+              {item.label}
+            </T>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -199,9 +276,16 @@ export function Row({ children, style }: { children: ReactNode; style?: StylePro
 
 export function Loading() {
   const c = usePalette();
+  const scheme = useColorScheme();
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg }}>
-      <ActivityIndicator color={c.accent} size="large" />
+      {Platform.OS === 'android' ? (
+        <ComposeHost matchContents seedColor={c.accent} colorScheme={scheme === 'dark' ? 'dark' : 'light'}>
+          <ContainedLoadingIndicator color={c.accent} containerColor={c.accentSoft} />
+        </ComposeHost>
+      ) : (
+        <ActivityIndicator color={c.accent} size="large" />
+      )}
     </View>
   );
 }

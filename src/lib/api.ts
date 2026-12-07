@@ -83,6 +83,8 @@ export interface Me {
     firstName: string;
     lastName: string;
     phone: string | null;
+    emergencyContact: string | null;
+    emergencyPhone: string | null;
     status: string;
     cdlNumber: string | null;
     cdlState: string | null;
@@ -119,6 +121,8 @@ export interface PayStub {
 }
 
 export const getMe = () => api<Me>('/api/mobile/me');
+export const updateMe = (p: { phone?: string | null; emergencyContact?: string | null; emergencyPhone?: string | null }) =>
+  api<{ ok: true }>('/api/mobile/me', { method: 'PATCH', body: JSON.stringify(p) });
 export const getTrips = () => api<{ trips: Trip[]; timeZone: string }>('/api/mobile/trips');
 export const getDocuments = () => api<{ documents: DriverDocument[] }>('/api/mobile/documents');
 export const getPay = () => api<{ currency: string; yearToDate: number; stubs: PayStub[] }>('/api/mobile/pay');
@@ -171,6 +175,75 @@ export async function uploadDocument(input: {
   return api<{ ok: true }>('/api/mobile/documents', { method: 'POST', body: JSON.stringify({ ...meta, s3Key: presign.key }) });
 }
 
+export interface TripDocument {
+  id: string;
+  tripId: string | null;
+  tripNumber: string | null;
+  category: 'bol' | 'pod' | 'other' | string;
+  name: string;
+  status: string;
+  uploadedAt: string;
+  reviewNotes: string | null;
+  mimeType: string | null;
+}
+
+export const TRIP_DOC_TYPES = [
+  { value: 'bol', label: 'BOL (Bill of Lading)' },
+  { value: 'pod', label: 'POD (Proof of Delivery)' },
+  { value: 'other', label: 'Lumper / Scale / Trip Doc' },
+] as const;
+export type TripDocCategory = (typeof TRIP_DOC_TYPES)[number]['value'];
+
+export const getTripDocuments = () => api<{ documents: TripDocument[] }>('/api/mobile/trip-documents');
+
+export async function uploadTripDocument(input: {
+  uri: string;
+  name: string;
+  mimeType: string;
+  size: number;
+  tripId: string;
+  category: TripDocCategory;
+}) {
+  const meta = {
+    tripId: input.tripId,
+    category: input.category,
+    filename: input.name,
+    mimeType: input.mimeType,
+    sizeBytes: input.size,
+  };
+  const presign = await api<{ ok: true; uploadUrl: string; key: string }>('/api/mobile/trip-documents/presign', {
+    method: 'POST',
+    body: JSON.stringify(meta),
+  });
+  const file = await (await fetch(input.uri)).blob();
+  const put = await fetch(presign.uploadUrl, { method: 'PUT', headers: { 'Content-Type': input.mimeType }, body: file });
+  if (!put.ok) throw new ApiError(put.status, 'The file could not be uploaded. Try again.');
+  return api<{ ok: true; id: string }>('/api/mobile/trip-documents', {
+    method: 'POST',
+    body: JSON.stringify({ ...meta, s3Key: presign.key }),
+  });
+}
+
+export async function uploadExpenseReceipt(input: {
+  uri: string;
+  name: string;
+  mimeType: string;
+  size: number;
+}): Promise<string> {
+  const presign = await api<{ ok: true; uploadUrl: string; key: string }>('/api/mobile/expenses/presign', {
+    method: 'POST',
+    body: JSON.stringify({
+      filename: input.name,
+      mimeType: input.mimeType,
+      sizeBytes: input.size,
+    }),
+  });
+  const file = await (await fetch(input.uri)).blob();
+  const put = await fetch(presign.uploadUrl, { method: 'PUT', headers: { 'Content-Type': input.mimeType }, body: file });
+  if (!put.ok) throw new ApiError(put.status, 'Receipt photo could not be uploaded.');
+  return presign.key;
+}
+
 // ─── Expenses ────────────────────────────────────────────────────────────
 
 export interface DriverExpense {
@@ -196,5 +269,6 @@ export const submitExpense = (p: {
   vendor?: string | null;
   amount: number;
   notes?: string | null;
+  receipt?: string | null;
   isReimbursement?: boolean;
 }) => api<{ ok: true; id: string }>('/api/mobile/expenses', { method: 'POST', body: JSON.stringify(p) });

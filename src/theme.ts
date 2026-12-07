@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native';
+import { useColorScheme, useWindowDimensions } from 'react-native';
 
 /**
  * Muvx Driver palette: the web app's warm cream and obsidian with the
@@ -47,6 +47,20 @@ export type Palette = typeof light;
 
 export function usePalette(): Palette {
   return useColorScheme() === 'dark' ? dark : light;
+}
+
+export function useResponsive() {
+  const { width, height } = useWindowDimensions();
+  const isTablet = width >= 640;
+  const isCompactHeight = height < 680;
+  return {
+    width,
+    height,
+    isTablet,
+    isCompactHeight,
+    contentWidth: isTablet ? 620 : undefined,
+    authWidth: isTablet ? 460 : undefined,
+  };
 }
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;

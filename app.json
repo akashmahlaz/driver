@@ -18,7 +18,7 @@
       "package": "com.muvxtms.driver",
       "versionCode": 2,
       "adaptiveIcon": {
-        "backgroundColor": "#d9622b",
+        "backgroundColor": "#101114",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -32,15 +32,17 @@
     "plugins": [
       "expo-router",
       "./plugins/with-release-signing",
-      [
-        "expo-splash-screen",
-        {
-          "backgroundColor": "#fbf8f3",
-          "dark": { "backgroundColor": "#101114" },
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
-        }
-      ],
+        [
+          "expo-splash-screen",
+          {
+            "backgroundColor": "#101114",
+            "dark": {
+              "backgroundColor": "#101114"
+            },
+            "image": "./assets/images/splash-icon.png",
+            "imageWidth": 160
+          }
+        ],
       [
         "expo-location",
         {
@@ -61,10 +63,13 @@
       ],
       "expo-task-manager",
       "expo-secure-store",
-      "expo-document-picker"
+      "expo-document-picker",
+      "@react-native-google-signin/google-signin"
     ],
     "extra": {
-      "apiUrl": "https://app.muvxtms.com"
+      "apiUrl": "https://muvxtms.com",
+      "googleAndroidClientId": "313703645182-m52a5n4vn7scph6t8p8eps890rcl92qv.apps.googleusercontent.com",
+      "googleWebClientId": "313703645182-h1iufm6l9o1r7c17tc7pn0vemji9t7ek.apps.googleusercontent.com"
     },
     "experiments": {
       "typedRoutes": true,

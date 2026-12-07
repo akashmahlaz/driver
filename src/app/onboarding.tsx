@@ -1,90 +1,152 @@
 import { useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image, type ImageSource } from 'expo-image';
+import * as Haptics from 'expo-haptics';
 import { PagerView, type PagerViewRef } from '@expo/ui/community/pager-view';
-import type { SFSymbol } from 'sf-symbols-typescript';
 
-import { Button, Icon, T } from '@/components/ui';
+import { Button, T } from '@/components/ui';
 import { setPref } from '@/lib/prefs';
-import { radius, space, usePalette } from '@/theme';
+import { radius, space, usePalette, useResponsive } from '@/theme';
 
-const SLIDES: { ios: SFSymbol; android: string; title: string; body: string }[] = [
+const SLIDES: { image: ImageSource; eyebrow: string; title: string; body: string }[] = [
   {
-    ios: 'mappin.and.ellipse',
-    android: 'pin_drop',
-    title: 'Your next stop, first',
-    body: 'Today shows where to drive now, with directions, the site phone and the pickup or delivery number.',
+    image: require('../../assets/images/onboarding-trips.png'),
+    eyebrow: 'DISPATCH & STOPS',
+    title: 'Your next stop, clear from the cab',
+    body: 'See pickup and delivery windows, site contacts, and route miles — then check in or out with one tap.',
   },
   {
-    ios: 'checkmark.circle.fill',
-    android: 'task_alt',
-    title: 'Check in with one tap',
-    body: 'Tap Check in when you arrive and Check out when you leave. Dispatch sees it straight away, no calls needed.',
+    image: require('../../assets/images/onboarding-docs.png'),
+    eyebrow: 'BOL & POD SCANNER',
+    title: 'Scan paperwork in seconds',
+    body: 'Snap a photo of your signed BOL, POD, or CDL right from the cab so dispatch and billing never wait.',
   },
   {
-    ios: 'location.fill',
-    android: 'my_location',
-    title: 'Share where the truck is',
-    body: 'Turn on location sharing and dispatch can follow the load. You can switch it off any time.',
+    image: require('../../assets/images/onboarding-expenses.png'),
+    eyebrow: 'TRIP EXPENSES',
+    title: 'Log fuel, tolls, and lumpers',
+    body: 'Attach receipts and claim trip expenses on the spot so nothing gets lost between runs.',
   },
   {
-    ios: 'doc.viewfinder.fill',
-    android: 'document_scanner',
-    title: 'Documents and pay in your pocket',
-    body: 'Photograph your licence or medical card to send it for review, and see your pay stubs.',
+    image: require('../../assets/images/onboarding-pay.png'),
+    eyebrow: 'SETTLEMENTS',
+    title: 'Every mile and paystub, itemized',
+    body: 'Track completed loads, approved reimbursements, and weekly driver settlements in one place.',
   },
 ];
 
-/** First launch only: four short slides, then sign in. */
 export default function Onboarding() {
   const c = usePalette();
+  const { height, isCompactHeight, isTablet } = useResponsive();
   const pager = useRef<PagerViewRef>(null);
   const [page, setPage] = useState(0);
   const last = page === SLIDES.length - 1;
+  const maxWidth = isTablet ? 520 : undefined;
+  const maxImageHeight = Math.round(height * (isCompactHeight ? 0.34 : 0.42));
 
-  const finish = () => void setPref('onboarded', true);
+  const done = () => void setPref('onboarded', true);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space.xl, height: 48 }}>
-        <T variant="label" tone="accent">Muvx Driver</T>
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg, paddingHorizontal: space.lg, paddingVertical: space.md }}>
+      <View style={{ flex: 1, width: '100%', maxWidth, alignSelf: 'center' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <Image
+            source={require('../../assets/images/icon.png')}
+            style={{ width: 32, height: 32, borderRadius: 9, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border }}
+            contentFit="cover"
+          />
+          <T variant="label" style={{ letterSpacing: -0.2 }}>Muvx Driver</T>
+        </View>
         {!last ? (
-          <Pressable onPress={finish} accessibilityRole="button" hitSlop={12}>
-            <T variant="label" tone="muted">Skip</T>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              void Haptics.selectionAsync();
+              done();
+            }}
+            hitSlop={12}
+            style={{
+              paddingHorizontal: 14,
+              paddingVertical: 7,
+              borderRadius: radius.pill,
+              backgroundColor: c.cardAlt,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: c.border,
+            }}
+          >
+            <T variant="small" tone="muted" style={{ fontWeight: '600' }}>Skip</T>
           </Pressable>
-        ) : null}
+        ) : (
+          <View style={{ width: 56 }} />
+        )}
       </View>
 
-      <PagerView ref={pager} style={{ flex: 1 }} initialPage={0} onPageSelected={(e) => setPage(e.nativeEvent.position)}>
+      <PagerView
+        ref={pager}
+        style={{ flex: 1 }}
+        initialPage={0}
+        onPageSelected={(e) => setPage(e.nativeEvent.position)}
+      >
         {SLIDES.map((s) => (
-          <View key={s.title} style={{ flex: 1, justifyContent: 'center', paddingHorizontal: space.xl, gap: space.xl }}>
+          <View key={s.eyebrow} style={{ flex: 1, justifyContent: 'center', gap: isCompactHeight ? space.md : space.xl, paddingVertical: space.xs }}>
             <View
               style={{
-                width: 120,
-                height: 120,
-                borderRadius: radius.lg + 8,
-                backgroundColor: c.accentSoft,
-                alignItems: 'center',
-                justifyContent: 'center',
+                width: '100%',
+                aspectRatio: 4 / 3,
+                maxHeight: maxImageHeight,
+                alignSelf: 'center',
+                borderRadius: radius.lg,
+                overflow: 'hidden',
+                backgroundColor: '#101114',
+                borderWidth: StyleSheet.hairlineWidth,
+                borderColor: c.border,
               }}
             >
-              <Icon ios={s.ios} android={s.android} size={56} color={c.accent} />
+              <Image source={s.image} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={200} />
             </View>
-            <View style={{ gap: space.md }}>
+
+            <View style={{ gap: space.sm }}>
+              <T variant="small" tone="accent" style={{ fontWeight: '700', letterSpacing: 1 }}>
+                {s.eyebrow}
+              </T>
               <T variant="title">{s.title}</T>
-              <T tone="muted" style={{ fontSize: 17, lineHeight: 24 }}>{s.body}</T>
+              <T tone="muted" style={{ lineHeight: 24 }}>{s.body}</T>
             </View>
           </View>
         ))}
       </PagerView>
 
-      <View style={{ padding: space.xl, gap: space.xl }}>
-        <View style={{ flexDirection: 'row', gap: space.sm }} accessibilityLabel={`Page ${page + 1} of ${SLIDES.length}`}>
-          {SLIDES.map((s, i) => (
-            <View key={s.title} style={{ height: 8, width: i === page ? 24 : 8, borderRadius: 4, backgroundColor: i === page ? c.accent : c.border }} />
-          ))}
+      <View style={{ gap: space.lg, paddingBottom: space.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {SLIDES.map((_, i) => (
+              <Pressable
+                key={i}
+                accessibilityRole="button"
+                accessibilityLabel={`Slide ${i + 1}`}
+                onPress={() => pager.current?.setPage(i)}
+                hitSlop={8}
+                style={{
+                  width: i === page ? 28 : 8,
+                  height: 8,
+                  borderRadius: radius.pill,
+                  backgroundColor: i === page ? c.accent : c.border,
+                }}
+              />
+            ))}
+          </View>
+          <T variant="mono" tone="soft" style={{ fontSize: 13 }}>
+            0{page + 1} / 0{SLIDES.length}
+          </T>
         </View>
-        <Button label={last ? 'Get started' : 'Next'} onPress={() => (last ? finish() : pager.current?.setPage(page + 1))} />
+
+        <Button
+          label={last ? 'Get started' : 'Continue'}
+          onPress={() => (last ? done() : pager.current?.setPage(page + 1))}
+        />
+      </View>
       </View>
     </SafeAreaView>
   );

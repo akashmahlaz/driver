@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as NavigationBar from 'expo-navigation-bar';
 import * as SplashScreen from 'expo-splash-screen';
+import * as SystemUI from 'expo-system-ui';
 import { StatusBar } from 'expo-status-bar';
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { authClient } from '@/lib/auth-client';
@@ -28,6 +30,13 @@ export default function RootLayout() {
   useEffect(() => {
     void loadPrefs();
   }, []);
+
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(c.bg).catch(() => undefined);
+    if (Platform.OS === 'android') {
+      NavigationBar.setStyle(scheme === 'dark' ? 'light' : 'dark');
+    }
+  }, [c.bg, scheme]);
 
   const ready = !isPending && prefs !== null;
   useEffect(() => {
